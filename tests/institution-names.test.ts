@@ -46,6 +46,19 @@ describe('institution names', () => {
     expect(worksParams[0].filter).toBe('authorships.institutions.id:I1|I5|I97018004');
   });
 
+  it.each(['https://openalex.org/I97018004', 'https://openalex.org/institutions/I97018004/', 'i97018004'])('accepts the ID form %s without a lookup', async (id) => {
+    const { lookups, worksParams } = mockAxios([]);
+    await getWorks({ author_institution: id });
+    expect(lookups).toHaveLength(0);
+    expect(worksParams[0].filter).toBe('authorships.institutions.id:I97018004');
+  });
+
+  it('does not bind an acronym to another name of the same request', async () => {
+    const { worksParams } = mockAxios([OTHER_MIT], { MIT: [MIT, OTHER_MIT] });
+    await getWorks({ author_institution: 'Manukau Institute of Technology|MIT' });
+    expect(worksParams[0].filter).toBe('authorships.institutions.id:I4|I3');
+  });
+
   it('filters authors by their last known institution', async () => {
     const { authorsParams } = mockAxios([STANFORD]);
     await new OpenAlexClient({ enableCache: false }).getAuthors({ filter: buildFilter({ institution: 'Stanford University' }) });
@@ -74,6 +87,10 @@ describe('presets', () => {
     await getWorks({ institution_group: 'harvard_stanford_mit' });
     expect(lookups).toHaveLength(0);
     expect(worksParams[0].filter).toBe('authorships.institutions.id:I136199984|I97018004|I63966007');
+  });
+
+  it.each(['ivy', 'constructor'])('rejects an unknown group instead of dropping the filter: %s', (key) => {
+    expect(() => buildFilter({ institution_group: key, author_institution: 'MIT' })).toThrow(/Unknown institution_group .*ivy_league/);
   });
 
   it('identifies the conferences of both conference presets by source ID', () => {

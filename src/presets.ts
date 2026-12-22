@@ -258,6 +258,8 @@ export const INSTITUTION_IDS: Record<string, string> = {
   'Zhejiang University': 'I76130692',
 };
 
-export function institutionGroupIds(group: InstitutionGroup): string {
+export function institutionGroupIds(key: string): string {
+  const group = Object.hasOwn(INSTITUTION_GROUPS, key) ? INSTITUTION_GROUPS[key] : undefined;
+  if (!group) throw new Error(`Unknown institution_group "${key}". Use one of: ${Object.keys(INSTITUTION_GROUPS).join(', ')}.`);
   return group.institutions.map((name) => INSTITUTION_IDS[name]).join('|');
 }

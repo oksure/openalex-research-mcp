@@ -1591,10 +1591,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
         // ── Institution filter ────────────────────────────────────────────
         if (params.institution_group) {
-          const group = INSTITUTION_GROUPS[params.institution_group];
-          if (group) {
-            filter['authorships.institutions.id'] = institutionGroupIds(group);
-          }
+          filter['authorships.institutions.id'] = institutionGroupIds(params.institution_group);
         } else if (params.author_institution) {
           filter['authorships.institutions.display_name'] = params.author_institution;
         }

@@ -38,11 +38,11 @@ const INSTITUTION_FILTERS: Record<string, { name: string; id: string }> = {
 };
 
 /** All institutions with this exact name, or else the best match with this exact acronym or alternative name. */
-export function matchInstitutionIds(name: string, institutions: any[]): string[] {
+export function matchInstitutionIds(name: string, institutions: any[], exactOnly = false): string[] {
   const wanted = name.trim().toLowerCase();
   const has = (titles: any[]) => titles.some((t) => typeof t === 'string' && t.trim().toLowerCase() === wanted);
   const exact = institutions.filter((i) => has([i.display_name]));
-  const matches = exact.length ? exact : institutions
+  const matches = exact.length || exactOnly ? exact : institutions
     .filter((i) => has([...(i.display_name_acronyms ?? []), ...(i.display_name_alternatives ?? [])])).slice(0, 1);
   return matches.map((i) => i.id.split('/').pop());
 }
@@ -406,8 +406,8 @@ export class OpenAlexClient {
     delete filter[key.name];
     if (!values.length) throw new Error('Institution name must not be blank.');
 
-    const isId = (value: string) => /^I\d+$/.test(value);
-    const names = values.filter((v) => !isId(v));
+    const idOf = (value: string) => value.match(/^(?:https?:\/\/(?:api\.)?openalex\.org\/(?:institutions\/)?)?(I\d+)\/?$/i)?.[1].toUpperCase();
+    const names = values.filter((v) => !idOf(v));
     const select = ['id', 'display_name', 'display_name_acronyms', 'display_name_alternatives'];
     // One request finds all exact names. Quotes keep spaces and commas inside a name.
     const exact = names.length ? (await this.searchEntities('institutions', {
@@ -417,7 +417,9 @@ export class OpenAlexClient {
     })).results : [];
     const ids: string[] = [];
     for (const value of values) {
-      let matched = isId(value) ? [value] : matchInstitutionIds(value, exact);
+      const id = idOf(value);
+      // An acronym in the batch may belong to another requested name, so only exact names count here.
+      let matched = id ? [id] : matchInstitutionIds(value, exact, true);
       if (!matched.length) {
         const page = await this.searchEntities('institutions', { search: value, perPage: 10, select });
         matched = matchInstitutionIds(value, page.results);
