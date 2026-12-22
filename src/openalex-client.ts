@@ -31,6 +31,22 @@ export function matchSourceIds(name: string, sources: any[]): string[] {
   return ids(valid.filter((s) => titles(s).some((t) => t.includes(wanted))).slice(0, MAX_SOURCES_PER_NAME));
 }
 
+// OpenAlex filters works and authors by institution ID only, so these name filters are resolved the same way.
+const INSTITUTION_FILTERS: Record<string, { name: string; id: string }> = {
+  works: { name: 'authorships.institutions.display_name', id: 'authorships.institutions.id' },
+  authors: { name: 'institutions.display_name', id: 'last_known_institutions.id' },
+};
+
+/** All institutions with this exact name, or else the best match with this exact acronym or alternative name. */
+export function matchInstitutionIds(name: string, institutions: any[]): string[] {
+  const wanted = name.trim().toLowerCase();
+  const has = (titles: any[]) => titles.some((t) => typeof t === 'string' && t.trim().toLowerCase() === wanted);
+  const exact = institutions.filter((i) => has([i.display_name]));
+  const matches = exact.length ? exact : institutions
+    .filter((i) => has([...(i.display_name_acronyms ?? []), ...(i.display_name_alternatives ?? [])])).slice(0, 1);
+  return matches.map((i) => i.id.split('/').pop());
+}
+
 /**
  * Extract the bare W-ID from an OpenAlex work identifier or response ID.
  */
@@ -333,6 +349,10 @@ export class OpenAlexClient {
     if (entityType === 'works' && options.filter && options.filter[VENUE_NAME_FILTER] !== undefined) {
       options = await this.resolveVenueNames(options);
     }
+    const institution = INSTITUTION_FILTERS[entityType];
+    if (institution && options.filter?.[institution.name] !== undefined) {
+      options = await this.resolveInstitutionNames(options, institution);
+    }
     const params = this.buildQueryParams(options);
     const cacheKey = `${entityType}?${JSON.stringify(params)}`;
 
@@ -377,6 +397,37 @@ export class OpenAlexClient {
       }
       filter[SOURCE_ID_FILTER] = [...new Set(ids)].join('|');
     }
+    return { ...options, filter };
+  }
+
+  private async resolveInstitutionNames(options: SearchOptions, key: { name: string; id: string }): Promise<SearchOptions> {
+    const filter: FilterOptions = { ...options.filter };
+    const values = String(filter[key.name]).replace(/"/g, '').split('|').map((n) => n.trim()).filter(Boolean);
+    delete filter[key.name];
+    if (!values.length) throw new Error('Institution name must not be blank.');
+
+    const isId = (value: string) => /^I\d+$/.test(value);
+    const names = values.filter((v) => !isId(v));
+    const select = ['id', 'display_name', 'display_name_acronyms', 'display_name_alternatives'];
+    // One request finds all exact names. Quotes keep spaces and commas inside a name.
+    const exact = names.length ? (await this.searchEntities('institutions', {
+      filter: { display_name: names.map((n) => `"${n}"`).join('|') },
+      perPage: 100,
+      select,
+    })).results : [];
+    const ids: string[] = [];
+    for (const value of values) {
+      let matched = isId(value) ? [value] : matchInstitutionIds(value, exact);
+      if (!matched.length) {
+        const page = await this.searchEntities('institutions', { search: value, perPage: 10, select });
+        matched = matchInstitutionIds(value, page.results);
+      }
+      if (!matched.length) {
+        throw new Error(`No OpenAlex institution matches the institution name "${value}". Use search_institutions to find its exact name.`);
+      }
+      ids.push(...matched);
+    }
+    filter[key.id] = [...new Set(ids)].join('|');
     return { ...options, filter };
   }
 

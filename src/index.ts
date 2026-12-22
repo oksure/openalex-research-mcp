@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { CONFIG, VERSION, debug } from './config.js';
 import { validateInput, TOOL_SCHEMAS } from './validation.js';
 import { runSetup } from './setup.js';
-import { VENUE_PRESETS, INSTITUTION_GROUPS } from './presets.js';
+import { VENUE_PRESETS, INSTITUTION_GROUPS, institutionGroupIds } from './presets.js';
 import {
   summarizeWork, summarizeAuthor, summarizeSource, summarizeInstitution,
   summarizeWorksList, getFullWorkDetails, reconstructAbstract,
@@ -1530,8 +1530,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
             key,
             name: p.name,
             description: p.description,
-            venue_count: (p.issns?.length ?? 0) + (p.source_names?.length ?? 0),
-            filter_type: p.issns ? 'issn' : 'display_name',
+            venue_count: (p.issns?.length ?? 0) + (p.source_ids?.length ?? 0),
+            filter_type: p.issns ? 'issn' : 'source_id',
             note: p.note ?? null,
           }));
         }
@@ -1584,16 +1584,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (preset.issns && preset.issns.length > 0) {
           // Journals: filter by ISSN (reliable, exact match with OR)
           filter['primary_location.source.issn'] = preset.issns.join('|');
-        } else if (preset.source_names && preset.source_names.length > 0) {
-          // Conferences: filter by display_name search (fuzzy match for long names)
-          filter['primary_location.source.display_name.search'] = preset.source_names.join('|');
+        } else if (preset.source_ids && preset.source_ids.length > 0) {
+          // Conferences: filter by source ID
+          filter['primary_location.source.id'] = preset.source_ids.join('|');
         }
 
         // ── Institution filter ────────────────────────────────────────────
         if (params.institution_group) {
           const group = INSTITUTION_GROUPS[params.institution_group];
           if (group) {
-            filter['authorships.institutions.display_name'] = group.institutions.join('|');
+            filter['authorships.institutions.id'] = institutionGroupIds(group);
           }
         } else if (params.author_institution) {
           filter['authorships.institutions.display_name'] = params.author_institution;

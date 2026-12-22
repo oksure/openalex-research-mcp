@@ -34,9 +34,7 @@ describe('buildFilter', () => {
 
   it('should resolve institution_group preset', () => {
     const filter = buildFilter({ institution_group: 'harvard_stanford_mit' });
-    expect(filter['authorships.institutions.display_name']).toBe(
-      'Harvard University|Stanford University|Massachusetts Institute of Technology'
-    );
+    expect(filter['authorships.institutions.id']).toBe('I136199984|I97018004|I63966007');
   });
 
   it('should pass through author_institution when no group', () => {
@@ -50,8 +48,8 @@ describe('buildFilter', () => {
       author_institution: 'MIT',
     });
     // institution_group takes precedence
-    expect(filter['authorships.institutions.display_name']).toContain('Harvard University');
-    expect(filter['authorships.institutions.display_name']).not.toBe('MIT');
+    expect(filter['authorships.institutions.id']).toContain('I136199984');
+    expect(filter['authorships.institutions.display_name']).toBeUndefined();
   });
 
   it('should handle source filters', () => {

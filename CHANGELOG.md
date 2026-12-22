@@ -14,14 +14,12 @@ All notable changes to the OpenAlex MCP Server will be documented in this file.
 - **ORCIDs in author tools**: `get_author_profile`, `get_author_works` and `get_author_collaborators` now accept a bare ORCID or an ORCID URL. (Thanks @6801318d8d, PR #14)
 - **`get_author_collaborators` no longer lists the author as their own top collaborator** when `author_id` is a bare ID such as `A5012301204`.
 - Venue-name filters (`venue_name`, `source_name`) now resolve source names to OpenAlex source IDs before searching works. Before, they failed with a 400 error. Blank or unmatched names return an error; use an ISSN or source ID when a name cannot be resolved.
+- **Institution filters**: `author_institution` and `institution_group` on the works tools, and `institution` on `search_authors` and `search_authors_by_expertise`, failed with a 400 error because OpenAlex filters by institution ID, not by name. Names are now resolved to IDs first. An exact name, an acronym such as `MIT` or an ID such as `I97018004` works; an unmatched name returns an error. The author tools match the last known institution.
+- **Conference presets**: `top_ai_conferences` and `top_cs_conferences` failed for the same kind of reason and now use OpenAlex source IDs. OpenAlex lists only a few papers under ECCV itself, so most ECCV papers are missing from the AI preset.
 - **`search_authors_by_expertise` now finds topic experts, not name matches.** It passed the query to the authors `search=` param, which matches author *display names* — so "machine learning" returned authors named like the query (often 1-work accounts) instead of ML researchers. It now resolves the topic string to a `topics.id` and filters authors by it (sorted by h-index), returning actual field leaders (e.g. "CRISPR gene editing" → George Church, Rudolf Jaenisch). The resolved topic is echoed in `meta.resolved_topic` for transparency; falls back to name search if no topic matches.
 
 ### Changed
 - **`get_related_works` now fetches in a single batched request** (`filter=ids.openalex:W1|W2|…`) instead of one `get_work` call per related ID (N+1 → 1). Original `related_works` ordering is preserved. Fewer round-trips, faster, and kinder to the rate limit.
-
-### Known issues
-- The conference presets `top_ai_conferences` and `top_cs_conferences` still return an error in `search_in_journal_list`, as they did in 0.5.0, because some of their conference names match no OpenAlex source.
-- `author_institution` and `institution_group` still fail with a 400 error, as they did in 0.5.0, because OpenAlex does not accept the filter field they use.
 
 ## [0.5.0] - 2026-06-22
 

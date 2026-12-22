@@ -389,7 +389,7 @@ Most search tools support these common parameters:
 - **min_citations**: Minimum citation count (e.g., `50` for solid papers, `200` for highly influential)
 - **cited_by_count**: Citation filter with operator (e.g., `">100"`) — prefer `min_citations` for simplicity
 - **source_name / source_issn / source_id**: Filter by journal or conference
-- **author_institution**: Filter by author institution name (pipe-separated for OR, e.g., `"Harvard University|MIT"`)
+- **author_institution**: Filter by author institution: exact name, acronym or OpenAlex ID (pipe-separated for OR, e.g., `"Harvard University|MIT"`)
 - **institution_group**: Named institution group preset (e.g., `harvard_stanford_mit`)
 - **is_oa**: Filter for open access works only
 - **sort**: Sort results (`relevance_score`, `cited_by_count:desc`, `publication_year:desc`)

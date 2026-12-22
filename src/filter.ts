@@ -2,7 +2,7 @@
 // Exported so it can be unit-tested directly.
 
 import { FilterOptions } from './openalex-client.js';
-import { INSTITUTION_GROUPS } from './presets.js';
+import { INSTITUTION_GROUPS, institutionGroupIds } from './presets.js';
 import { debug } from './config.js';
 
 export function buildFilter(params: any): FilterOptions {
@@ -41,7 +41,7 @@ export function buildFilter(params: any): FilterOptions {
   if (params.institution_group) {
     const group = INSTITUTION_GROUPS[params.institution_group];
     if (group) {
-      filter['authorships.institutions.display_name'] = group.institutions.join('|');
+      filter['authorships.institutions.id'] = institutionGroupIds(group);
     }
   } else if (params.author_institution) {
     filter['authorships.institutions.display_name'] = params.author_institution;

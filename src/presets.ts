@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // VENUE PRESETS — curated journal & conference lists by academic ranking system
 // ISSNs are used for journals (exact matches via | OR filter in OpenAlex).
-// source_names are used for conferences (display_name OR filter).
+// source_ids are used for conferences, whose names vary by year (OpenAlex source IDs, OR filter).
 // These lists match the official rankings as of 2025/2026.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -9,7 +9,7 @@ export interface VenuePreset {
   name: string;
   description: string;
   issns?: string[];
-  source_names?: string[];
+  source_ids?: string[];
   note?: string;
 }
 
@@ -110,37 +110,38 @@ export const VENUE_PRESETS: Record<string, VenuePreset> = {
   'top_ai_conferences': {
     name: 'Top AI Conferences',
     description: 'Leading AI/ML conference proceedings: NeurIPS, ICML, ICLR, AAAI, CVPR, ICCV, ECCV, ACL, EMNLP, KDD, IJCAI',
-    source_names: [
-      'Advances in Neural Information Processing Systems',
-      'International Conference on Machine Learning',
-      'International Conference on Learning Representations',
-      'Proceedings of the AAAI Conference on Artificial Intelligence',
-      'IEEE/CVF Conference on Computer Vision and Pattern Recognition',
-      'International Conference on Computer Vision',
-      'European Conference on Computer Vision',
-      'Proceedings of the Annual Meeting of the Association for Computational Linguistics',
-      'Proceedings of the Conference on Empirical Methods in Natural Language Processing',
-      'Proceedings of the ACM SIGKDD Conference on Knowledge Discovery and Data Mining',
-      'International Joint Conference on Artificial Intelligence',
-      'The Web Conference',
+    source_ids: [
+      'S4363606243', // NeurIPS
+      'S4306419644', // ICML
+      'S4306419637', // ICLR
+      'S4210191458', // AAAI
+      'S4210176548', // CVPR
+      'S4363607764', // ICCV
+      'S4306418318', // ECCV
+      'S4393915740', // ACL
+      'S4363608991', // EMNLP
+      'S4363608767', // KDD
+      'S4306420424', // KDD, 1990s papers
+      'S4306419999', // IJCAI
+      'S7407088480', // The Web Conference (WWW)
     ],
-    note: 'Conference names match OpenAlex display_name. If a conference is missing, look it up via search_sources.',
+    note: 'OpenAlex lists only a few papers under ECCV itself, so most ECCV papers are missing here. If a conference is missing, look it up via search_sources.',
   },
 
   // ── Top CS/Systems Conferences ─────────────────────────────────────────────
   'top_cs_conferences': {
     name: 'Top CS Systems & HCI Conferences',
     description: 'Top systems, HCI, and networking conferences: SOSP, OSDI, SIGCOMM, CHI, UIST, VLDB, SIGMOD, PLDI, POPL',
-    source_names: [
-      'Symposium on Operating Systems Principles',
-      'USENIX Symposium on Operating Systems Design and Implementation',
-      'ACM SIGCOMM Conference',
-      'Proceedings of the ACM CHI Conference on Human Factors in Computing Systems',
-      'UIST',
-      'Proceedings of the VLDB Endowment',
-      'International Conference on Management of Data',
-      'Programming Language Design and Implementation',
-      'Principles of Programming Languages',
+    source_ids: [
+      'S7407089168', // SOSP
+      'S4306420647', // OSDI
+      'S7407086014', // SIGCOMM
+      'S4363607743', // CHI
+      'S7407087746', // UIST
+      'S4210226185', // PVLDB
+      'S4393915683', // SIGMOD
+      'S4393917474', // PLDI
+      'S7407088133', // POPL
     ],
   },
 
@@ -158,8 +159,7 @@ export const VENUE_PRESETS: Record<string, VenuePreset> = {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // INSTITUTION GROUPS — named presets for filtering by author affiliation.
-// Institution names match OpenAlex display_name (case-insensitive exact match).
-// Use | separator for OR across multiple institutions in one API call.
+// OpenAlex filters works by institution ID, so every name needs an entry in INSTITUTION_IDS.
 // ─────────────────────────────────────────────────────────────────────────────
 export const INSTITUTION_GROUPS: Record<string, InstitutionGroup> = {
   'harvard_stanford_mit': {
@@ -225,3 +225,39 @@ export const INSTITUTION_GROUPS: Record<string, InstitutionGroup> = {
     ],
   },
 };
+
+export const INSTITUTION_IDS: Record<string, string> = {
+  'Brown University': 'I27804330',
+  'California Institute of Technology': 'I122411786',
+  'Chinese University of Hong Kong': 'I177725633',
+  'Columbia University': 'I78577930',
+  'Cornell University': 'I205783295',
+  'Dartmouth College': 'I107672454',
+  'Fudan University': 'I24943067',
+  'Harvard University': 'I136199984',
+  'INSEAD': 'I102272798|I4210152270|I4210149427', // France, Singapore, Abu Dhabi
+  'Imperial College London': 'I47508984',
+  'London Business School': 'I61544103',
+  'London School of Economics and Political Science': 'I909854389',
+  'Massachusetts Institute of Technology': 'I63966007',
+  'New York University': 'I57206974',
+  'Northwestern University': 'I111979921',
+  'Peking University': 'I20231570',
+  'Princeton University': 'I20089843',
+  'Shanghai Jiao Tong University': 'I183067930',
+  'Stanford University': 'I97018004',
+  'Tsinghua University': 'I99065089',
+  'University of California, Berkeley': 'I95457486',
+  'University of Cambridge': 'I241749',
+  'University of Chicago': 'I40347166',
+  'University of Hong Kong': 'I889458895',
+  'University of Oxford': 'I40120149',
+  'University of Pennsylvania': 'I79576946',
+  'University of Virginia': 'I51556381',
+  'Yale University': 'I32971472',
+  'Zhejiang University': 'I76130692',
+};
+
+export function institutionGroupIds(group: InstitutionGroup): string {
+  return group.institutions.map((name) => INSTITUTION_IDS[name]).join('|');
+}
