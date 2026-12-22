@@ -4,12 +4,24 @@ All notable changes to the OpenAlex MCP Server will be documented in this file.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-22
+
+### Added
+- **`openalex experts <topic>`** in the bundled skill CLI: lists the leading authors on a topic, ranked by h-index. It resolves the topic to a `topics.id` instead of matching author names.
+
 ### Fixed
-- Venue-name filters now resolve source names to OpenAlex source IDs before searching works. Blank or unmatched names fail rather than silently returning unfiltered or unrelated results; use an ISSN or source ID when a name cannot be resolved.
+- **DOIs in citation tools**: `get_work_citations` and `get_citation_network` now resolve a DOI (or any other work ID) to the OpenAlex W-ID before they filter by it. Before, `get_work_citations` failed with a 400 error for a DOI.
+- **ORCIDs in author tools**: `get_author_profile`, `get_author_works` and `get_author_collaborators` now accept a bare ORCID or an ORCID URL. (Thanks @6801318d8d, PR #14)
+- **`get_author_collaborators` no longer lists the author as their own top collaborator** when `author_id` is a bare ID such as `A5012301204`.
+- Venue-name filters (`venue_name`, `source_name`) now resolve source names to OpenAlex source IDs before searching works. Before, they failed with a 400 error. Blank or unmatched names return an error; use an ISSN or source ID when a name cannot be resolved.
 - **`search_authors_by_expertise` now finds topic experts, not name matches.** It passed the query to the authors `search=` param, which matches author *display names* — so "machine learning" returned authors named like the query (often 1-work accounts) instead of ML researchers. It now resolves the topic string to a `topics.id` and filters authors by it (sorted by h-index), returning actual field leaders (e.g. "CRISPR gene editing" → George Church, Rudolf Jaenisch). The resolved topic is echoed in `meta.resolved_topic` for transparency; falls back to name search if no topic matches.
 
 ### Changed
 - **`get_related_works` now fetches in a single batched request** (`filter=ids.openalex:W1|W2|…`) instead of one `get_work` call per related ID (N+1 → 1). Original `related_works` ordering is preserved. Fewer round-trips, faster, and kinder to the rate limit.
+
+### Known issues
+- The conference presets `top_ai_conferences` and `top_cs_conferences` still return an error in `search_in_journal_list`, as they did in 0.5.0, because some of their conference names match no OpenAlex source.
+- `author_institution` and `institution_group` still fail with a 400 error, as they did in 0.5.0, because OpenAlex does not accept the filter field they use.
 
 ## [0.5.0] - 2026-06-22
 
