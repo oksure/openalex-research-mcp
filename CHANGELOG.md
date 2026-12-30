@@ -5,6 +5,7 @@ All notable changes to the OpenAlex MCP Server will be documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- `batch_resolve_references` now reports missing works only on HTTP 404 and distinguishes invalid IDs, rate limits, upstream errors and network failures.
 - **Institution filters** accept an ID in the form that `search_institutions` returns (`https://openalex.org/I97018004`), and lowercase IDs. Before, that form was looked up as a name and failed.
 - In a list such as `Manukau Institute of Technology|MIT`, the acronym no longer resolves to the other name in the list.
 - An unknown `institution_group` returns an error with the valid keys. Before, the filter was dropped without a message.

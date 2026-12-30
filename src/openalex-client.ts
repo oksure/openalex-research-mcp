@@ -1,6 +1,27 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
 import { CONFIG, debug } from './config.js';
 
+class RetryError extends Error {}
+
+// Only expose fixed labels and HTTP status. Axios errors can contain credentials.
+export function workLookupFailure(id: string, reason: unknown) {
+  const cause = reason instanceof RetryError ? reason.cause : reason;
+  const failure = cause as (AxiosError & { isRateLimitExhausted?: boolean }) | null;
+  const status = failure?.isRateLimitExhausted ? 429 : failure?.response?.status;
+
+  if (status === 400) return { id, error: 'Invalid ID', status };
+  if (status === 404) return { id, error: 'Not found', status };
+  if (status === 429) return { id, error: 'Rate limited', status };
+  if (typeof status === 'number' && Number.isInteger(status) && status >= 400 && status < 600) {
+    return { id, error: status >= 500 ? 'Upstream error' : 'Lookup failed', status };
+  }
+  if (failure?.request || ['ECONNABORTED', 'ETIMEDOUT', 'ECONNRESET', 'ENOTFOUND',
+      'EAI_AGAIN', 'ECONNREFUSED', 'ERR_NETWORK'].includes(failure?.code ?? '')) {
+    return { id, error: 'Network error' };
+  }
+  return { id, error: 'Lookup failed' };
+}
+
 export interface OpenAlexConfig {
   email?: string;
   apiKey?: string;
@@ -220,7 +241,7 @@ export class OpenAlexClient {
       }
     }
 
-    throw new Error(`${context}: Failed after ${CONFIG.API.RETRY.MAX_RETRIES} attempts. Last error: ${lastError?.message}`);
+    throw new RetryError(`${context}: Failed after ${CONFIG.API.RETRY.MAX_RETRIES} attempts. Last error: ${lastError?.message}`, { cause: lastError });
   }
 
   clearCache(): void {

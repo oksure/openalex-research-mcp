@@ -8,7 +8,7 @@ import {
   Tool,
 } from '@modelcontextprotocol/sdk/types.js';
 import {
-  OpenAlexClient, FilterOptions, SearchOptions, extractOpenAlexWorkId,
+  OpenAlexClient, FilterOptions, SearchOptions, extractOpenAlexWorkId, workLookupFailure,
 } from './openalex-client.js';
 import { z } from 'zod';
 import { CONFIG, VERSION, debug } from './config.js';
@@ -1860,7 +1860,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const resolved = results.map((r, i) =>
           r.status === 'fulfilled'
             ? summarizeWork(r.value)
-            : { id: ids[i], error: 'Not found or invalid ID' }
+            : workLookupFailure(ids[i], r.reason)
         );
 
         return {
